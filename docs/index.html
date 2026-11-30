@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Roblox Web Play prototype</title>
+  <style>
+    :root{color-scheme:dark;font:16px system-ui,sans-serif;background:#11151d;color:#eef2fb}
+    *{box-sizing:border-box}body{margin:0}main{max-width:840px;margin:0 auto;padding:48px 24px 80px}
+    .eyebrow{color:#81afff;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.75rem}
+    h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;margin:10px 0 20px}h2{margin-top:40px}p,li{line-height:1.65;color:#c8d2e5}
+    .notice{background:#202d45;border:1px solid #496aa2;border-radius:12px;padding:18px 20px;margin:28px 0}
+    .notice strong{color:white}a{color:#9bc1ff}pre{overflow:auto;background:#202633;border:1px solid #3b4659;border-radius:10px;padding:18px;line-height:1.6}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace}.button{display:inline-block;padding:11px 18px;background:#3979e8;color:white;border-radius:8px;text-decoration:none;font-weight:700}
+    footer{margin-top:50px;padding-top:20px;border-top:1px solid #3b4659;font-size:.9rem;color:#aab7cd}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Experimental · v0.0.16</div>
+    <h1>Roblox Web Play prototype</h1>
+    <p>A self-hosted browser client prototype with experience search, a live top-ten list, and disposable-alt gameplay testing.</p>
+    <div class="notice"><strong>Gameplay does not run on this GitHub Pages site.</strong><p>GitHub Pages only serves static files. The client needs a local Node.js server for the Roblox session, join proxy, and selected asset requests. This page never asks for a Roblox cookie.</p></div>
+    <a class="button" href="https://github.com/Jollymarcman/roblox-webplay-prototype">View code and instructions</a>
+    <h2>Run locally</h2>
+    <p>Install Node.js 20 or newer. Administrator permission is normally unnecessary.</p>
+    <pre><code>git clone https://github.com/Jollymarcman/roblox-webplay-prototype.git
+cd roblox-webplay-prototype
+npm test
+npm start</code></pre>
+    <p>Open <code>http://127.0.0.1:4189</code>. Use only a disposable alt account in a separate browser profile. Never enter your main Roblox account cookie.</p>
+    <h2>What works so far</h2>
+    <ul><li>Top Playing Now and Roblox experience search</li><li>Place ID launch and in-browser WebClient probe</li><li>Friends and incoming requests through the local alt session</li><li>Renderer and asset diagnostics</li></ul>
+    <p>Visuals and authenticated gameplay vary by experience and browser. Roblox network access is required even when the website runs locally.</p>
+    <footer>Independent experimental project. Not affiliated with Roblox. No analytics or credential form on this Pages site.</footer>
+  </main>
+</body>
+</html>

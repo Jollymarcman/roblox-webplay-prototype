@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Web Play alt test v0.0.16</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/nettrace.js" defer></script>
+  <script src="/join-patch.js" defer></script>
+  <script src="/content-patch.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Web Play alt test <small>v0.0.16</small></h1>
+      <p>Local-only experimental browser join. Use a disposable alt account. Never enter your main account's cookie.</p>
+    </header>
+    <section id="catalog">
+      <h2>Top Playing Now</h2>
+      <label for="game-search">Search Roblox experiences</label>
+      <input id="game-search" type="search" autocomplete="off" maxlength="80" placeholder="Search any game by name">
+      <p id="game-list-status">Loading games…</p>
+      <div id="game-list" class="game-list"></div>
+    </section>
+    <section id="friends-panel">
+      <h2>Friends</h2>
+      <p id="friends-status">Connect your disposable alt to see friends and requests.</p>
+      <button id="friends-refresh" type="button">Refresh friends</button>
+      <form id="friend-lookup-form">
+        <label for="friend-username">Add a friend by exact Roblox username</label>
+        <div class="row"><input id="friend-username" autocomplete="off" maxlength="20" placeholder="Username"><button type="submit">Find user</button></div>
+      </form>
+      <div id="friend-lookup-result" aria-live="polite"></div>
+      <div class="social-columns">
+        <div><h3>My friends</h3><div id="friends-list" class="people-list"></div><button id="friends-more" type="button" hidden>Load more friends</button></div>
+        <div><h3>Incoming requests</h3><div id="requests-list" class="people-list"></div><button id="requests-more" type="button" hidden>Load more requests</button></div>
+      </div>
+    </section>
+    <form id="launch-form">
+      <h2>Play by place ID</h2>
+      <label for="place-id">Place ID</label>
+      <input id="place-id" inputmode="numeric" required autocomplete="off" placeholder="189707">
+      <p id="session-state">Checking browser session…</p>
+      <label id="cookie-label" for="alt-cookie">Disposable alt .ROBLOSECURITY value</label>
+      <input id="alt-cookie" type="password" required autocomplete="off" spellcheck="false" placeholder="Paste only the disposable alt session cookie">
+      <p class="note">Enter the alt cookie once per browser session. Only an opaque HttpOnly session cookie stays in the browser; the Roblox cookie stays in this local server's memory and is sent only to Roblox's account check and game-join service.</p>
+      <div class="row"><button type="submit">Play here</button><button id="clear-session" type="button">Clear local session</button></div>
+    </form>
+    <section id="viewport">
+      <div id="loading-overlay">
+        <p id="status">Enter a place ID and disposable alt cookie to begin.</p>
+        <div class="loading-error-panel" hidden><h2 id="loading-error-title">Join error</h2><p id="loading-error-message"></p><p id="loading-error-code"></p><button id="loading-error-leave" type="button">Dismiss</button></div>
+        <button id="loading-cancel" type="button" hidden>Cancel</button>
+        <div id="loading-icon-shell" hidden><img id="loading-experience-icon" alt=""></div>
+        <img id="loading-background-image" alt="" hidden>
+        <span id="loading-experience-title" hidden></span><span id="loading-experience-creator" hidden></span><span id="loading-verified-badge" hidden></span>
+      </div>
+      <canvas id="canvas" tabindex="0" aria-label="Roblox gameplay canvas"></canvas>
+      <div id="input-container" hidden><textarea id="input-textarea"></textarea><input id="input-input"></div>
+      <span id="server" hidden></span><span id="proxyenabled" hidden></span>
+    </section>
+    <details id="diagnostics-panel" open><summary>Diagnostics</summary><output id="diagnostics" aria-live="polite"></output></details>
+  </main>
+</body>
+</html>

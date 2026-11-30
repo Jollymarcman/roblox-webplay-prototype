@@ -37,4 +37,3 @@ Then open `http://127.0.0.1:4190`. The server binds only to `127.0.0.1`; other d
 - The local proxy only permits fixed Roblox destinations. No requests go to ZzzzHub. No extensions or native Roblox Player are required on the playing device.
 
 For implementation details and access restrictions, see [SECURITY.md](SECURITY.md). Tests use mocked authenticated responses; live gameplay and social actions require manual disposable-alt testing.
-
