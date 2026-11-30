@@ -39,7 +39,13 @@ export function createServer(versionProvider = async () => {
     allowed: response.headers.get('access-control-allow-origin') === origin &&
       response.headers.get('access-control-allow-credentials') === 'true'
   };
-}, sessionProxy = createSessionProxy(), catalogProvider = createGameCatalog()) {
+}, sessionProxy = createSessionProxy(), catalogProvider = createGameCatalog(), { publicOrigin = null } = {}) {
+  if (publicOrigin) {
+    const parsed = new URL(publicOrigin);
+    if (parsed.protocol !== 'https:' || parsed.origin !== publicOrigin || parsed.username || parsed.password) {
+      throw new Error('PUBLIC_ORIGIN must be an HTTPS origin without a path');
+    }
+  }
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -48,8 +54,11 @@ export function createServer(versionProvider = async () => {
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
     res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' https://setup.rbxcdn.com 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://setup.rbxcdn.com https://clientsettingscdn.roblox.com https://clientsettings.roblox.com https://www.roblox.com https://users.roblox.com https://locale.roblox.com https://gamejoin.roblox.com https://apis.roblox.com https://economy.roblox.com https://thumbnails.roblox.com https://assetdelivery.roblox.com https://*.rbxcdn.com https://*.qdmux.roblox.com:*; img-src 'self' data: blob: https://*.rbxcdn.com; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'");
     const url = new URL(req.url, 'http://localhost');
-    if (await sessionProxy(req, res, url, `http://127.0.0.1:${req.socket.localPort}`)) return;
+    const clientOrigin = publicOrigin || `http://127.0.0.1:${req.socket.localPort}`;
+    if (publicOrigin) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+    if (await sessionProxy(req, res, url, clientOrigin)) return;
     if (req.method !== 'GET') return void res.writeHead(405).end('Method not allowed');
+    if (url.pathname === '/healthz') return void res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('ok');
     if (url.pathname === '/api/games' || url.pathname === '/api/search') {
       try {
         const query = url.searchParams.get('q') || '';
@@ -66,8 +75,7 @@ export function createServer(versionProvider = async () => {
     }
     if (url.pathname === '/api/access') {
       try {
-        const origin = `http://127.0.0.1:${req.socket.localPort}`;
-        const result = await accessProvider(origin);
+        const result = await accessProvider(clientOrigin);
         res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify(result));
       } catch (error) {
         res.writeHead(502, {'Content-Type':'application/json'}).end(JSON.stringify({error:error.message}));
@@ -95,5 +103,10 @@ export function createServer(versionProvider = async () => {
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 4189);
-  createServer().listen(port, '127.0.0.1', () => console.log(`Web Play alt test v0.0.16: http://127.0.0.1:${port}`));
+  const host = process.env.HOST || '127.0.0.1';
+  const publicOrigin = process.env.PUBLIC_ORIGIN || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : null);
+  if (host !== '127.0.0.1' && !publicOrigin) throw new Error('PUBLIC_ORIGIN is required when HOST is not loopback');
+  createServer(undefined, undefined, undefined, undefined, { publicOrigin }).listen(port, host, () =>
+    console.log(`Web Play alt test v0.0.17: ${publicOrigin || `http://127.0.0.1:${port}`}`));
 }
+

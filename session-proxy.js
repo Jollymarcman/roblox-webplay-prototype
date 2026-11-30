@@ -142,7 +142,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     }).filter(Boolean);
   }
   const friendPaths = new Set(['/api/friends', '/api/friend-requests', '/api/friend-lookup', '/api/friend-request', '/api/friend-request/accept', '/api/friend-request/decline']);
-  return async function handle(req, res, url, localOrigin) {
+  return async function handle(req, res, url, clientOrigin) {
     if (url.pathname !== '/api/session' && url.pathname !== '/api/auth-check' && url.pathname !== '/api/diagnostics' && !friendPaths.has(url.pathname) && !contentRoutes.has(url.pathname) && !readRoute(url.pathname) && url.pathname !== '/api/proxy/discard' && !url.pathname.startsWith('/api/join/')) return false;
     if (url.pathname === '/api/diagnostics' && req.method === 'GET') {
       const session = activeSession(req);
@@ -169,7 +169,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     }
     if (friendPaths.has(url.pathname)) {
       const isRead = req.method === 'GET' && (url.pathname === '/api/friends' || url.pathname === '/api/friend-requests');
-      if (!isRead && (req.method !== 'POST' || req.headers.origin !== localOrigin)) { json(res, 403, { error: 'Local POST required' }); return true; }
+      if (!isRead && (req.method !== 'POST' || req.headers.origin !== clientOrigin)) { json(res, 403, { error: 'Same-origin POST required' }); return true; }
       if (!isRead && !req.headers['content-type']?.startsWith('application/json')) { json(res, 415, { error: 'JSON required' }); return true; }
       const session = activeSession(req);
       if (!session) { json(res, 401, { error: 'Local alt session missing or expired' }); return true; }
@@ -221,8 +221,8 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
       } catch { json(res, 502, { error: 'Roblox friends request failed' }); }
       return true;
     }
-    if (req.headers.origin !== localOrigin && !(req.method === 'GET' && !req.headers.origin && readRoute(url.pathname))) {
-      json(res, 403, { error: 'Local origin required' });
+    if (req.headers.origin !== clientOrigin && !(req.method === 'GET' && !req.headers.origin && readRoute(url.pathname))) {
+      json(res, 403, { error: 'Same origin required' });
       return true;
     }
     if (url.pathname === '/api/proxy/discard') {
@@ -235,7 +235,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     if (url.pathname === '/api/session' && req.method === 'DELETE') {
       const id = sessionId(req);
       if (id) sessions.delete(id);
-      res.setHeader('Set-Cookie', `${sessionName}=; HttpOnly; SameSite=Strict; Path=/api; Max-Age=0`);
+      res.setHeader('Set-Cookie', `${sessionName}=; HttpOnly; SameSite=Strict; Path=/api${clientOrigin.startsWith('https:') ? '; Secure' : ''}; Max-Age=0`);
       res.writeHead(204).end();
       return true;
     }
@@ -256,7 +256,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
         if (previousId) sessions.delete(previousId);
         const id = randomBytes(32).toString('hex');
         sessions.set(id, { cookie: value, expiresAt: now() + idleLimitMs, lastJoin: null, contentEvents: [], nextContentSeq: 1 });
-        res.setHeader('Set-Cookie', `${sessionName}=${id}; HttpOnly; SameSite=Strict; Path=/api`);
+        res.setHeader('Set-Cookie', `${sessionName}=${id}; HttpOnly; SameSite=Strict; Path=/api${clientOrigin.startsWith('https:') ? '; Secure' : ''}`);
         res.writeHead(204).end();
       } catch {
         json(res, 400, { error: 'Invalid session request' });
@@ -374,7 +374,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
         'Content-Type': req.headers['content-type'] || 'application/json',
         Cookie: `.ROBLOSECURITY=${session.cookie}`,
         // Controlled comparison with the extension's first-party request.
-        // The incoming browser request must still originate on loopback.
+        // The incoming browser request must originate on this site's exact origin.
         Origin: 'https://play.roblox.com',
         'rbx-user-agent': 'Roblox/Darwin'
       };
@@ -422,3 +422,4 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     return true;
   };
 }
+

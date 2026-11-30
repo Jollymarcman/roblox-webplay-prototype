@@ -22,3 +22,29 @@ test('serves local canvas, engine version, and join access result', async () => 
     assert.equal((await fetch(base+'/server.js')).status,404);
   } finally { server.close(); }
 });
+
+test('hosted origin uses HTTPS session cookies and rejects foreign origins', async () => {
+  let checkedOrigin;
+  const server = createServer(async () => ({ version: 'test', clientVersionUpload: 'version-1ef59424f70d4932' }),
+    async origin => { checkedOrigin = origin; return { status: 403, allowed: false }; },
+    createSessionProxy(), { topGames: async () => [], searchGames: async () => [] },
+    { publicOrigin: 'https://webplay.example.com' }).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const health = await fetch(base + '/healthz');
+    assert.equal(health.status, 200);
+    assert.equal(health.headers.get('strict-transport-security'), 'max-age=31536000');
+    await fetch(base + '/api/access');
+    assert.equal(checkedOrigin, 'https://webplay.example.com');
+    const body = JSON.stringify({ cookie: 'x'.repeat(80) });
+    assert.equal((await fetch(base + '/api/session', { method: 'POST', headers: { Origin: 'https://evil.example', 'Content-Type': 'application/json' }, body })).status, 403);
+    const setup = await fetch(base + '/api/session', { method: 'POST', headers: { Origin: 'https://webplay.example.com', 'Content-Type': 'application/json' }, body });
+    assert.equal(setup.status, 204);
+    assert.match(setup.headers.get('set-cookie'), /; Secure$/);
+    const cleared = await fetch(base + '/api/session', { method: 'DELETE', headers: { Origin: 'https://webplay.example.com', Cookie: setup.headers.get('set-cookie').split(';')[0] } });
+    assert.match(cleared.headers.get('set-cookie'), /; Secure; Max-Age=0$/);
+  } finally { server.close(); }
+  assert.throws(() => createServer(undefined, undefined, undefined, undefined, { publicOrigin: 'http://webplay.example.com' }));
+});
+

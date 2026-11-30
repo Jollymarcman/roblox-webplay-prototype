@@ -219,7 +219,7 @@ if (window === globalThis) {
     return originalConsoleInfo.apply(this, args);
   };
 }
-log('Disposable alt only. Session stays in this local server memory for up to 60 minutes idle.');
+log('Disposable alt only. The site server holds the Roblox cookie in memory for up to 60 minutes idle.');
 window.addEventListener('error', event => log(`Page error: ${event.message}`));
 window.addEventListener('unhandledrejection', event => log(`Promise error: ${String(event.reason)}`));
 let exitHandler;
@@ -274,8 +274,8 @@ clearSessionButton.addEventListener('click', async () => {
     await fetch('/api/session', { method: 'DELETE' });
     setSessionState(false);
     lastJoinKey = '';
-    log('Local alt session cleared.');
-  } catch { log('Could not clear the local session; stop the server to erase process memory.'); }
+    log('Alt session cleared.');
+  } catch { log('Could not clear the session; try again or wait for server session expiry.'); }
   finally { clearSessionButton.disabled = false; }
 });
 form.addEventListener('submit', async event => {
@@ -290,7 +290,7 @@ form.addEventListener('submit', async event => {
   window.__engineStarted = true;
   form.querySelector('button').disabled = true;
   history.replaceState(null, '', `/?placeId=${encodeURIComponent(id)}`);
-  status.textContent = 'Preparing local alt session…';
+  status.textContent = 'Preparing alt session…';
   try {
     if (secret) {
       const sessionResponse = await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cookie: secret }) });
@@ -310,7 +310,7 @@ form.addEventListener('submit', async event => {
     log('Roblox validated the session cookie. Account identity is intentionally hidden.');
     const diagnosticTimer = setInterval(readJoinDiagnostics, 2500);
     window.addEventListener('pagehide', () => clearInterval(diagnosticTimer), { once: true });
-    log('Disposable alt session accepted locally; join requests use the loopback proxy.');
+    log('Disposable alt session accepted; join requests use this site’s proxy.');
     status.textContent = 'Resolving Roblox WebClient version…';
     const response = await fetch('/api/engine');
     const data = await response.json();
@@ -328,3 +328,4 @@ form.addEventListener('submit', async event => {
     document.head.appendChild(script);
   } catch (error) { secret = ''; status.textContent='Engine startup failed.'; log(`Startup error: ${error.message}`); window.__engineStarted = false; form.querySelector('button').disabled = false; }
 });
+
