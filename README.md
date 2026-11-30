@@ -2,6 +2,8 @@
 
 Experimental self-hosted Roblox WebClient with a live top-ten list, search, place-ID launch, friends, and incoming requests. Visual rendering and authenticated gameplay vary by experience and browser.
 
+**Hosted site:** [roblox-webplay-prototype.onrender.com](https://roblox-webplay-prototype.onrender.com/). Visitors can open it directly without running Node. Use only a disposable alt account for authenticated testing.
+
 ## Host for visitors on Render
 
 The included [`render.yaml`](render.yaml) creates one Node.js Web Service. Visitors use its HTTPS URL; they do not install Node or run a local server.
@@ -38,7 +40,7 @@ The default local server binds only to `127.0.0.1`. For an external Node host ot
 
 ## GitHub Pages
 
-[The Pages site](https://jollymarcman.github.io/roblox-webplay-prototype/) is static project information. It does not run gameplay or accept a Roblox cookie. Use the Render service URL for hosted gameplay.
+[The Pages site](https://jollymarcman.github.io/roblox-webplay-prototype/) is static project information. It does not run gameplay or accept a Roblox cookie. Use the [Render service](https://roblox-webplay-prototype.onrender.com/) for hosted gameplay.
 
 ## Current limits
 

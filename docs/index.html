@@ -18,10 +18,11 @@
 </head>
 <body>
   <main>
-    <div class="eyebrow">Experimental · v0.0.16</div>
+    <div class="eyebrow">Experimental · v0.0.17</div>
     <h1>Roblox Web Play prototype</h1>
     <p>A self-hosted browser client prototype with experience search, a live top-ten list, and disposable-alt gameplay testing.</p>
-    <div class="notice"><strong>Gameplay does not run on this GitHub Pages site.</strong><p>GitHub Pages only serves static files. The client needs a local Node.js server for the Roblox session, join proxy, and selected asset requests. This page never asks for a Roblox cookie.</p></div>
+    <div class="notice"><strong>Play on the hosted Node site.</strong><p>GitHub Pages only serves this information page. The experimental client and its Node backend run on Render. The hosted server receives any disposable-alt Roblox cookie entered there. Never use your main account cookie. This Pages site never asks for a cookie.</p></div>
+    <a class="button" href="https://roblox-webplay-prototype.onrender.com/">Open hosted Web Play</a>
     <a class="button" href="https://github.com/Jollymarcman/roblox-webplay-prototype">View code and instructions</a>
     <h2>Run locally</h2>
     <p>Install Node.js 20 or newer. Administrator permission is normally unnecessary.</p>
@@ -29,7 +30,7 @@
 cd roblox-webplay-prototype
 npm test
 npm start</code></pre>
-    <p>Open <code>http://127.0.0.1:4189</code>. Use only a disposable alt account in a separate browser profile. Never enter your main Roblox account cookie.</p>
+    <p>Open <code>http://127.0.0.1:4189</code> for local use, or use the hosted link above without installing Node. Use only a disposable alt account in a separate browser profile. Never enter your main Roblox account cookie.</p>
     <h2>What works so far</h2>
     <ul><li>Top Playing Now and Roblox experience search</li><li>Place ID launch and in-browser WebClient probe</li><li>Friends and incoming requests through the local alt session</li><li>Renderer and asset diagnostics</li></ul>
     <p>Visuals and authenticated gameplay vary by experience and browser. Roblox network access is required even when the website runs locally.</p>
@@ -37,3 +38,4 @@ npm start</code></pre>
   </main>
 </body>
 </html>
+
