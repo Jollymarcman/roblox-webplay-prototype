@@ -1,10 +1,10 @@
 services:
   - type: web
     name: roblox-webplay-prototype
-    runtime: node
+    runtime: docker
     plan: free
-    buildCommand: npm test
-    startCommand: npm start
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
     healthCheckPath: /healthz
     autoDeployTrigger: off
     envVars:
