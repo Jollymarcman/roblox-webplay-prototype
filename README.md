@@ -1,4 +1,4 @@
-# Roblox Web Play prototype v0.0.19
+# Roblox Web Play prototype v0.0.20
 
 Experimental self-hosted Roblox WebClient with a live top-ten list, search, place-ID launch, friends, and incoming requests. Visual rendering and authenticated gameplay vary by experience and browser.
 
@@ -18,7 +18,9 @@ Render supplies `PORT` and `RENDER_EXTERNAL_HOSTNAME`; the app binds to `0.0.0.0
 
 Render's free service can [sleep after 15 minutes without inbound traffic](https://render.com/docs/free). A sleep, restart, or deploy erases all in-memory sessions. This also means returning visitors may need to reconnect their alt. Live gameplay on Render has not yet been verified.
 
-**Blocked Roblox network test:** Tick **Relay engine downloads through this site** before Play. This streams versioned Roblox CDN files through Render, without forwarding the browser's cookie or other credentials to the CDN. It requires an active disposable-alt site session and limits concurrent requests. This is a partial transport test: the live game WebTransport connection still goes directly from the browser to `*.qdmux.roblox.com`, and some other engine requests still go directly to Roblox. A network blocking Roblox may still prevent gameplay. Relaying a ~100 MB engine download also uses Render bandwidth.
+**Blocked Roblox network test:** Tick **Relay engine downloads through Render** and **Relay live game connection through Render** before Play. The first option streams versioned Roblox CDN files through Render and keeps the worker stub active when the engine is same-origin. The second uses a browser WebSocket to Render and an outbound WebTransport connection from Render to Roblox's `*.qdmux.roblox.com` game host. Both are experimental. Local tests cover the bridge protocol, but no disposable-alt live game has been verified through it. Other Roblox HTTP requests still go directly from the browser or through the existing fixed proxy routes, so this is not a complete all-traffic relay. A network blocking Roblox may still prevent gameplay. Relaying the ~100 MB engine and gameplay also uses Render bandwidth.
+
+The game WebSocket requires a site session that Roblox has already validated. The browser sends the game route and certificate hash to this site, which allows only Roblox `qdmux` destinations. The Roblox cookie remains in the Render server's memory and is not sent through the game WebSocket. Paste the **complete** `.ROBLOSECURITY` value from a disposable alt, including its `_|WARNING` prefix. An upstream Roblox authentication HTTP 401 occurs before either relay option runs; check that the full value is current. If the same value works locally but fails on Render, Roblox may be rejecting that hosted connection. Never send a cookie in diagnostics or chat.
 
 If startup fails, the diagnostic now distinguishes a missing site session, a Roblox authentication HTTP response, and a network failure reaching Roblox authentication. An upstream HTTP 401 means the hosted server contacted Roblox but Roblox did not accept the alt cookie; a network failure reports HTTP 502. Do not send the cookie when sharing diagnostics.
 
@@ -53,6 +55,6 @@ The default local server binds only to `127.0.0.1`. For an external Node host ot
 - The friends panel uses cookie-authenticated Roblox website endpoints. Roblox may reject actions, require verification, or change the APIs.
 - Known event and screenshot upload paths are intercepted locally. A complete no-telemetry guarantee for Roblox's proprietary engine has not been established.
 - The proxy permits only fixed Roblox destinations. No requests go to ZzzzHub. No extensions or native Roblox Player are required on the playing device.
-- Render's public HTTP/WebSocket port cannot directly accept the engine's HTTP/3 WebTransport connection. A WebSocket-to-WebTransport bridge would need to preserve the engine's datagrams and streams and connect onward to Roblox; this has not been implemented or validated.
+- Render's public HTTP/WebSocket port does not directly accept the engine's HTTP/3 WebTransport connection. The v0.0.20 bridge maps datagrams and one-way streams through WebSocket and reconnects from Render via HTTP/3. Local protocol tests pass; compatibility with Roblox's live servers and Render's outbound path is unverified.
 
 Tests use mocked authenticated responses; live hosted gameplay and social actions require manual disposable-alt testing.

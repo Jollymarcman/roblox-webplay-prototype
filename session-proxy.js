@@ -426,5 +426,6 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     return true;
   };
   handle.hasSession = req => Boolean(activeSession(req));
+  handle.hasValidatedSession = req => Boolean(activeSession(req)?.userId);
   return handle;
 }

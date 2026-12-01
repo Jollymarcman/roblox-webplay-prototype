@@ -52,6 +52,19 @@ export function createEngineRelay(fetchImpl = fetch, hasSession = () => false) {
         const value = upstream.headers.get(name);
         if (value) resultHeaders[name] = value;
       }
+      if (target.endsWith('/WasmPlayer.js') && upstream.status === 200 && req.method === 'GET') {
+        const source = await upstream.text();
+        const marker = 'e=="stub.js"&&Se==t';
+        if (source.length > 1024 * 1024 || source.split(marker).length !== 2) {
+          res.writeHead(502).end('Unsupported Roblox worker loader version');
+          return true;
+        }
+        const patched = source.replace(marker, 'e=="stub.js"&&!1');
+        delete resultHeaders['content-length'];
+        delete resultHeaders.etag;
+        res.writeHead(200, resultHeaders).end(patched);
+        return true;
+      }
       res.writeHead(upstream.status, resultHeaders);
       if (req.method === 'HEAD' || !upstream.body) { await upstream.body?.cancel(); res.end(); return true; }
       let count = 0;

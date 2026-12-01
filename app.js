@@ -307,7 +307,10 @@ form.addEventListener('submit', async event => {
       await fetch('/api/session', { method: 'DELETE' });
       setSessionState(false);
       const cause = auth.source === 'site-session' ? 'The site lost its session' : auth.source === 'roblox-network' ? 'The server could not reach Roblox authentication' : 'Roblox rejected the disposable alt session';
-      throw new Error(`${cause}: ${auth.reason || `HTTP ${auth.upstreamHttpStatus ?? authResponse.status}`}.`);
+      const hint = auth.source === 'roblox-auth' && auth.upstreamHttpStatus === 401
+        ? ' Check that you copied the complete .ROBLOSECURITY value from the signed-in disposable alt, including the _|WARNING prefix. If the same value works locally but not on Render, Roblox may be rejecting this hosted connection.'
+        : '';
+      throw new Error(`${cause}: ${auth.reason || `HTTP ${auth.upstreamHttpStatus ?? authResponse.status}`}.${hint}`);
     }
     setSessionState(true);
     log('Roblox validated the session cookie. Account identity is intentionally hidden.');
@@ -316,15 +319,26 @@ form.addEventListener('submit', async event => {
     log('Disposable alt session accepted; join requests use this site’s proxy.');
     status.textContent = 'Resolving Roblox WebClient version…';
     const relayEngine = document.getElementById('relay-engine').checked;
+    const relayGame = document.getElementById('relay-game').checked;
     const response = await fetch(`/api/engine${relayEngine ? '?relay=1' : ''}`);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     log(`Engine version ${data.version}; source ${data.base}`);
-    if (relayEngine) log('Engine files pass through this site. Live game WebTransport still connects directly to Roblox and may fail on a blocked network.');
+    if (relayEngine) log('Engine files pass through this site.');
+    if (relayGame) {
+      log('Experimental live game route: browser WebSocket → this site → Roblox WebTransport. Gameplay has not been verified.');
+      await new Promise((resolve, reject) => {
+        const shim = document.createElement('script');
+        shim.src = '/game-transport.js';
+        shim.onload = resolve;
+        shim.onerror = () => reject(new Error('Game transport shim failed to load'));
+        document.head.appendChild(shim);
+      });
+    }
     document.body.classList.add('playing');
     diagnosticsPanel.open = false;
     requestAnimationFrame(() => log(`Viewport ${viewport.clientWidth}x${viewport.clientHeight}; window ${innerWidth}x${innerHeight}; pixel ratio ${devicePixelRatio}`));
-    window.__wasmLoaderContext = {engineBase:data.base,channel:'',server:'prod',workerStubUrl:`${location.origin}/stub.js`};
+    window.__wasmLoaderContext = {engineBase:data.base,channel:'',server:'prod',workerStubUrl:`${location.origin}/stub.js${relayGame ? '?relayGame=1' : ''}`};
     const script = document.createElement('script');
     script.crossOrigin = 'anonymous';
     script.src = `${data.base}/WasmPlayer.js`;

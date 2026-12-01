@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { createSessionProxy } from './session-proxy.js';
 import { createGameCatalog } from './games.js';
 import { createEngineRelay } from './engine-relay.js';
+import { attachGameRelay } from './game-relay.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const files = new Map([
@@ -14,7 +15,8 @@ const files = new Map([
   ['/nettrace.js', ['nettrace.js', 'text/javascript; charset=utf-8']],
   ['/join-patch.js', ['join-patch.js', 'text/javascript; charset=utf-8']],
   ['/content-patch.js', ['content-patch.js', 'text/javascript; charset=utf-8']],
-  ['/stub.js', ['stub.js', 'text/javascript; charset=utf-8']]
+  ['/stub.js', ['stub.js', 'text/javascript; charset=utf-8']],
+  ['/game-transport.js', ['game-transport.js', 'text/javascript; charset=utf-8']]
 ]);
 export const validPlaceId = value => typeof value === 'string' && /^[1-9]\d*$/.test(value) && Number.isSafeInteger(Number(value));
 export const engineBase = upload => {
@@ -48,15 +50,16 @@ export function createServer(versionProvider = async () => {
     }
   }
   const relayEngine = createEngineRelay(engineFetch, req => sessionProxy.hasSession?.(req));
-  return http.createServer(async (req, res) => {
+  const server = http.createServer(async (req, res) => {
+    const clientOrigin = publicOrigin || `http://127.0.0.1:${req.socket.localPort}`;
+    const socketOrigin = clientOrigin.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self' https://setup.rbxcdn.com 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https://setup.rbxcdn.com https://clientsettingscdn.roblox.com https://clientsettings.roblox.com https://www.roblox.com https://users.roblox.com https://locale.roblox.com https://gamejoin.roblox.com https://apis.roblox.com https://economy.roblox.com https://thumbnails.roblox.com https://assetdelivery.roblox.com https://*.rbxcdn.com https://*.qdmux.roblox.com:*; img-src 'self' data: blob: https://*.rbxcdn.com; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'");
+    res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'self' https://setup.rbxcdn.com 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' ${socketOrigin} https://setup.rbxcdn.com https://clientsettingscdn.roblox.com https://clientsettings.roblox.com https://www.roblox.com https://users.roblox.com https://locale.roblox.com https://gamejoin.roblox.com https://apis.roblox.com https://economy.roblox.com https://thumbnails.roblox.com https://assetdelivery.roblox.com https://*.rbxcdn.com https://*.qdmux.roblox.com:*; img-src 'self' data: blob: https://*.rbxcdn.com; style-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'`);
     const url = new URL(req.url, 'http://localhost');
-    const clientOrigin = publicOrigin || `http://127.0.0.1:${req.socket.localPort}`;
     if (publicOrigin) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     if (await sessionProxy(req, res, url, clientOrigin)) return;
     if (await relayEngine(req, res, url)) return;
@@ -106,6 +109,8 @@ export function createServer(versionProvider = async () => {
       res.writeHead(500).end('Local file unavailable');
     }
   });
+  attachGameRelay(server, sessionProxy, publicOrigin);
+  return server;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 4189);
@@ -113,5 +118,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const publicOrigin = process.env.PUBLIC_ORIGIN || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : null);
   if (host !== '127.0.0.1' && !publicOrigin) throw new Error('PUBLIC_ORIGIN is required when HOST is not loopback');
   createServer(undefined, undefined, undefined, undefined, { publicOrigin }).listen(port, host, () =>
-    console.log(`Web Play alt test v0.0.19: ${publicOrigin || `http://127.0.0.1:${port}`}`));
+    console.log(`Web Play alt test v0.0.20: ${publicOrigin || `http://127.0.0.1:${port}`}`));
 }

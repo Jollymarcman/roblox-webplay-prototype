@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Web Play alt test v0.0.19</title>
+  <title>Web Play alt test v0.0.20</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/nettrace.js" defer></script>
   <script src="/join-patch.js" defer></script>
@@ -13,7 +13,7 @@
 <body>
   <main>
     <header>
-      <h1>Web Play alt test <small>v0.0.19</small></h1>
+      <h1>Web Play alt test <small>v0.0.20</small></h1>
       <p>Experimental browser join. Use only a disposable alt account. Never enter your main account's cookie.</p>
     </header>
     <section id="catalog">
@@ -45,7 +45,8 @@
       <label id="cookie-label" for="alt-cookie">Disposable alt .ROBLOSECURITY value</label>
       <input id="alt-cookie" type="password" required autocomplete="off" spellcheck="false" placeholder="Paste only the disposable alt session cookie">
       <p class="note">Enter the alt cookie once per browser session. The server hosting this site receives it and keeps it in process memory for up to 60 minutes idle. The browser stores only an opaque HttpOnly session cookie. On a hosted site, the hosting operator and infrastructure provider can access the Roblox cookie.</p>
-      <label><input id="relay-engine" type="checkbox"> Relay engine downloads through this site (experimental; game traffic still connects directly to Roblox)</label>
+      <label><input id="relay-engine" type="checkbox"> Relay engine downloads through Render</label>
+      <label><input id="relay-game" type="checkbox"> Relay live game connection through Render (experimental)</label>
       <div class="row"><button type="submit">Play here</button><button id="clear-session" type="button">Clear session</button></div>
     </form>
     <section id="viewport">

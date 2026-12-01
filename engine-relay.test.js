@@ -23,6 +23,7 @@ test('opt-in engine relay streams CDN data without forwarding browser credential
     { topGames: async () => [], searchGames: async () => [] },
     { engineFetch: async (url, init) => {
       seen.push({ url, init });
+      if (url.endsWith('/WasmPlayer.js')) return new Response('e=="stub.js"&&Se==t', { status: 200, headers: { 'content-type': 'text/javascript' } });
       return new Response('engine-data', { status: 200, headers: { 'content-type': 'application/wasm', 'content-length': '11' } });
     } }
   ).listen(0, '127.0.0.1');
@@ -38,7 +39,10 @@ test('opt-in engine relay streams CDN data without forwarding browser credential
     assert.equal(reply.status, 200);
     assert.equal(reply.headers.get('content-type'), 'application/wasm');
     assert.equal(await reply.text(), 'engine-data');
-    assert.equal(seen.length, 1);
+    const loader = await fetch(config.base + '/WasmPlayer.js', { headers: { Cookie: setup.headers.get('set-cookie').split(';')[0] } });
+    assert.equal(loader.status, 200);
+    assert.equal(await loader.text(), 'e=="stub.js"&&!1');
+    assert.equal(seen.length, 2);
     assert.equal(seen[0].init.headers['Accept-Encoding'], 'identity');
     assert.equal(seen[0].init.headers.Cookie, undefined);
     assert.equal((await fetch(base + '/api/engine-file/version-1ef59424f70d4932-RobloxWebClient/%2e%2e/secret')).status, 404);

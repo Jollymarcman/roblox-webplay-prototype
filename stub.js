@@ -1,7 +1,11 @@
-const source = new URL(location.href).searchParams.get('src');
+const params = new URL(location.href).searchParams;
+const source = params.get('src');
 const url = source && new URL(source);
-if (!url || url.origin !== 'https://setup.rbxcdn.com' || !/^\/webclient\/version-[a-f0-9]{16}-RobloxWebClient\/WebClient\.js$/.test(url.pathname)) throw new Error('Invalid worker engine source');
+const cdn = url?.origin === 'https://setup.rbxcdn.com' && /^\/webclient\/version-[a-f0-9]{16}-RobloxWebClient\/WebClient\.js$/.test(url.pathname);
+const local = url?.origin === location.origin && /^\/api\/engine-file\/version-[a-f0-9]{16}-RobloxWebClient\/WebClient\.js$/.test(url.pathname);
+if (!url || url.search || (!cdn && !local)) throw new Error('Invalid worker engine source');
 importScripts('/nettrace.js');
 importScripts('/join-patch.js');
 importScripts('/content-patch.js');
+if (params.get('relayGame') === '1') importScripts('/game-transport.js');
 importScripts(url.href);
