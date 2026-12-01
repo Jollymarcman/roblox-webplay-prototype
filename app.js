@@ -315,10 +315,12 @@ form.addEventListener('submit', async event => {
     window.addEventListener('pagehide', () => clearInterval(diagnosticTimer), { once: true });
     log('Disposable alt session accepted; join requests use this site’s proxy.');
     status.textContent = 'Resolving Roblox WebClient version…';
-    const response = await fetch('/api/engine');
+    const relayEngine = document.getElementById('relay-engine').checked;
+    const response = await fetch(`/api/engine${relayEngine ? '?relay=1' : ''}`);
     const data = await response.json();
     if (!response.ok) throw new Error(data.error);
     log(`Engine version ${data.version}; source ${data.base}`);
+    if (relayEngine) log('Engine files pass through this site. Live game WebTransport still connects directly to Roblox and may fail on a blocked network.');
     document.body.classList.add('playing');
     diagnosticsPanel.open = false;
     requestAnimationFrame(() => log(`Viewport ${viewport.clientWidth}x${viewport.clientHeight}; window ${innerWidth}x${innerHeight}; pixel ratio ${devicePixelRatio}`));
@@ -331,4 +333,3 @@ form.addEventListener('submit', async event => {
     document.head.appendChild(script);
   } catch (error) { secret = ''; status.textContent='Engine startup failed.'; log(`Startup error: ${error.message}`); window.__engineStarted = false; form.querySelector('button').disabled = false; }
 });
-

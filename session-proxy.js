@@ -143,7 +143,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     }).filter(Boolean);
   }
   const friendPaths = new Set(['/api/friends', '/api/friend-requests', '/api/friend-lookup', '/api/friend-request', '/api/friend-request/accept', '/api/friend-request/decline']);
-  return async function handle(req, res, url, clientOrigin) {
+  async function handle(req, res, url, clientOrigin) {
     if (url.pathname !== '/api/session' && url.pathname !== '/api/auth-check' && url.pathname !== '/api/diagnostics' && !friendPaths.has(url.pathname) && !contentRoutes.has(url.pathname) && !readRoute(url.pathname) && url.pathname !== '/api/proxy/discard' && !url.pathname.startsWith('/api/join/')) return false;
     if (url.pathname === '/api/diagnostics' && req.method === 'GET') {
       const session = activeSession(req);
@@ -425,5 +425,6 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     }
     return true;
   };
+  handle.hasSession = req => Boolean(activeSession(req));
+  return handle;
 }
-

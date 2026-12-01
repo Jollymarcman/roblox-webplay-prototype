@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSessionProxy } from './session-proxy.js';
 import { createGameCatalog } from './games.js';
+import { createEngineRelay } from './engine-relay.js';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const files = new Map([
@@ -39,13 +40,14 @@ export function createServer(versionProvider = async () => {
     allowed: response.headers.get('access-control-allow-origin') === origin &&
       response.headers.get('access-control-allow-credentials') === 'true'
   };
-}, sessionProxy = createSessionProxy(), catalogProvider = createGameCatalog(), { publicOrigin = null } = {}) {
+}, sessionProxy = createSessionProxy(), catalogProvider = createGameCatalog(), { publicOrigin = null, engineFetch = fetch } = {}) {
   if (publicOrigin) {
     const parsed = new URL(publicOrigin);
     if (parsed.protocol !== 'https:' || parsed.origin !== publicOrigin || parsed.username || parsed.password) {
       throw new Error('PUBLIC_ORIGIN must be an HTTPS origin without a path');
     }
   }
+  const relayEngine = createEngineRelay(engineFetch, req => sessionProxy.hasSession?.(req));
   return http.createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -57,6 +59,7 @@ export function createServer(versionProvider = async () => {
     const clientOrigin = publicOrigin || `http://127.0.0.1:${req.socket.localPort}`;
     if (publicOrigin) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
     if (await sessionProxy(req, res, url, clientOrigin)) return;
+    if (await relayEngine(req, res, url)) return;
     if (req.method !== 'GET') return void res.writeHead(405).end('Method not allowed');
     if (url.pathname === '/healthz') return void res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' }).end('ok');
     if (url.pathname === '/api/games' || url.pathname === '/api/search') {
@@ -85,7 +88,10 @@ export function createServer(versionProvider = async () => {
     if (url.pathname === '/api/engine') {
       try {
         const data = await versionProvider();
-        const base = engineBase(data.clientVersionUpload);
+        const cdnBase = engineBase(data.clientVersionUpload);
+        const base = url.searchParams.get('relay') === '1'
+          ? `${clientOrigin}/api/engine-file/${data.clientVersionUpload}-RobloxWebClient`
+          : cdnBase;
         res.writeHead(200, {'Content-Type':'application/json'}).end(JSON.stringify({version:data.version,base}));
       } catch (error) {
         res.writeHead(502, {'Content-Type':'application/json'}).end(JSON.stringify({error:error.message}));
@@ -107,6 +113,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const publicOrigin = process.env.PUBLIC_ORIGIN || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : null);
   if (host !== '127.0.0.1' && !publicOrigin) throw new Error('PUBLIC_ORIGIN is required when HOST is not loopback');
   createServer(undefined, undefined, undefined, undefined, { publicOrigin }).listen(port, host, () =>
-    console.log(`Web Play alt test v0.0.18: ${publicOrigin || `http://127.0.0.1:${port}`}`));
+    console.log(`Web Play alt test v0.0.19: ${publicOrigin || `http://127.0.0.1:${port}`}`));
 }
-
