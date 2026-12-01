@@ -1,4 +1,4 @@
-# Roblox Web Play prototype v0.0.17
+# Roblox Web Play prototype v0.0.18
 
 Experimental self-hosted Roblox WebClient with a live top-ten list, search, place-ID launch, friends, and incoming requests. Visual rendering and authenticated gameplay vary by experience and browser.
 
@@ -17,6 +17,8 @@ Render supplies `PORT` and `RENDER_EXTERNAL_HOSTNAME`; the app binds to `0.0.0.0
 **Security choice:** Every player who enters a `.ROBLOSECURITY` value sends that full Roblox session credential to the Render-hosted server. The service operator and hosting infrastructure can access it. Only use a disposable alt account; never use your main account. Do not invite other people to enter cookies unless they understand and accept that trust boundary. This prototype is not Roblox OAuth and has no official public game-join authorization. See [SECURITY.md](SECURITY.md).
 
 Render's free service can [sleep after 15 minutes without inbound traffic](https://render.com/docs/free). A sleep, restart, or deploy erases all in-memory sessions. This also means returning visitors may need to reconnect their alt. Roblox APIs and gameplay domains still must be reachable from each visitor's browser. Live gameplay on Render has not yet been verified.
+
+If startup fails, the diagnostic now distinguishes a missing site session, a Roblox authentication HTTP response, and a network failure reaching Roblox authentication. An upstream HTTP 401 means the hosted server contacted Roblox but Roblox did not accept the alt cookie; a network failure reports HTTP 502. Do not send the cookie when sharing diagnostics.
 
 ## Run locally
 

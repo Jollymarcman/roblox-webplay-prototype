@@ -1,2 +1,2 @@
-{"name":"roblox-webplay-alt-test","version":"0.0.17","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test"},"engines":{"node":">=20"}}
+{"name":"roblox-webplay-alt-test","version":"0.0.18","private":true,"type":"module","scripts":{"start":"node server.js","test":"node --test"},"engines":{"node":">=20"}}
 

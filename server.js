@@ -107,6 +107,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const publicOrigin = process.env.PUBLIC_ORIGIN || (process.env.RENDER_EXTERNAL_HOSTNAME ? `https://${process.env.RENDER_EXTERNAL_HOSTNAME}` : null);
   if (host !== '127.0.0.1' && !publicOrigin) throw new Error('PUBLIC_ORIGIN is required when HOST is not loopback');
   createServer(undefined, undefined, undefined, undefined, { publicOrigin }).listen(port, host, () =>
-    console.log(`Web Play alt test v0.0.17: ${publicOrigin || `http://127.0.0.1:${port}`}`));
+    console.log(`Web Play alt test v0.0.18: ${publicOrigin || `http://127.0.0.1:${port}`}`));
 }
 

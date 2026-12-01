@@ -80,7 +80,9 @@ test('local alt session forwards only allowed joins and expires', async () => {
     assert.ok(diagnostic.forwardedHeaders.includes('rbx-custom-context'));
     assert.doesNotMatch(JSON.stringify(diagnostic), /engine-context|test-csrf|xxxxxxxx|forward-me|private-attempt|test-browser/);
     time = 60 * 60 * 1000 + 1;
-    assert.equal((await fetch(base + '/api/auth-check', { headers: browser })).status, 401);
+    const expired = await fetch(base + '/api/auth-check', { headers: browser });
+    assert.equal(expired.status, 401);
+    assert.equal((await expired.json()).source, 'site-session');
     assert.equal((await fetch(base + '/api/join/v1/join-game', { method: 'POST', headers: { ...origin, ...browser }, body: '{}' })).status, 401);
     assert.equal((await (await fetch(base + '/api/diagnostics', { headers: browser })).json()).lastJoin, null);
   } finally { server.close(); }
@@ -99,8 +101,22 @@ test('invalid Roblox session is reported without exposing account data', async (
     const check = await fetch(base + '/api/auth-check', { headers: { Cookie: setup.headers.get('set-cookie').split(';')[0] } });
     assert.equal(check.status, 401);
     const text = await check.text();
-    assert.deepEqual(JSON.parse(text), { authenticated: false, upstreamHttpStatus: 401 });
+    assert.deepEqual(JSON.parse(text), { authenticated: false, source: 'roblox-auth', upstreamHttpStatus: 401, reason: 'Roblox authentication returned HTTP 401' });
     assert.equal(text.includes(secret), false);
+  } finally { server.close(); }
+});
+
+test('Roblox authentication transport failure is distinct from HTTP 401', async () => {
+  const server = createServer(async () => ({ version: 'test', clientVersionUpload: 'version-1ef59424f70d4932' }),
+    async () => ({ status: 405, allowed: false }),
+    createSessionProxy({ authFetchImpl: async () => { throw new Error('network unavailable'); } })).listen(0, '127.0.0.1');
+  await new Promise(resolve => server.once('listening', resolve));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    const setup = await fetch(base + '/api/session', { method: 'POST', headers: { Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ cookie: 's'.repeat(80) }) });
+    const check = await fetch(base + '/api/auth-check', { headers: { Cookie: setup.headers.get('set-cookie').split(';')[0] } });
+    assert.equal(check.status, 502);
+    assert.deepEqual(await check.json(), { authenticated: false, source: 'roblox-network', reason: 'Roblox authentication request failed' });
   } finally { server.close(); }
 });
 
@@ -237,3 +253,4 @@ test('friends and incoming requests stay within the alt session and friend write
     assert.equal(calls.at(-1).url, 'https://friends.roblox.com/v1/users/44/decline-friend-request');
   } finally { server.close(); }
 });
+

@@ -125,6 +125,7 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
       method: 'GET', headers: { Cookie: `.ROBLOSECURITY=${session.cookie}`, Accept: 'application/json' },
       redirect: 'manual', signal: AbortSignal.timeout(10000)
     });
+    session.lastAuthHttpStatus = upstream.status;
     if (!upstream.ok) { await upstream.body?.cancel(); return null; }
     const user = await upstream.json();
     if (!Number.isSafeInteger(user?.id) || user.id <= 0) return null;
@@ -156,14 +157,17 @@ export function createSessionProxy({ fetchImpl = fetch, authFetchImpl = fetch, c
     if (url.pathname === '/api/auth-check' && req.method === 'GET') {
       const session = activeSession(req);
       if (!session) {
-        json(res, 401, { authenticated: false, reason: 'local session missing' });
+        json(res, 401, { authenticated: false, source: 'site-session', reason: 'Site session missing or expired. A free host restart clears sessions.' });
         return true;
       }
       try {
         const userId = await identity(session);
-        json(res, userId ? 200 : 401, { authenticated: Boolean(userId), upstreamHttpStatus: userId ? 200 : 401 });
+        json(res, userId ? 200 : 401, userId
+          ? { authenticated: true, upstreamHttpStatus: 200 }
+          : { authenticated: false, source: 'roblox-auth', upstreamHttpStatus: session.lastAuthHttpStatus ?? null,
+            reason: session.lastAuthHttpStatus ? `Roblox authentication returned HTTP ${session.lastAuthHttpStatus}` : 'Roblox did not return an account identity' });
       } catch {
-        json(res, 502, { authenticated: false, reason: 'auth check unavailable' });
+        json(res, 502, { authenticated: false, source: 'roblox-network', reason: 'Roblox authentication request failed' });
       }
       return true;
     }

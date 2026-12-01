@@ -297,6 +297,8 @@ form.addEventListener('submit', async event => {
       secret = '';
       if (!sessionResponse.ok) throw new Error((await sessionResponse.json()).error || 'Session setup failed');
     }
+    const siteSession = await (await fetch('/api/session', { cache: 'no-store' })).json();
+    if (!siteSession.active) throw new Error('Site session was not retained. Check browser cookie settings or wait for the free server to finish waking, then try again.');
     lastJoinKey = '';
     status.textContent = 'Checking the disposable alt session with Roblox…';
     const authResponse = await fetch('/api/auth-check', { cache: 'no-store' });
@@ -304,7 +306,8 @@ form.addEventListener('submit', async event => {
     if (!authResponse.ok || !auth.authenticated) {
       await fetch('/api/session', { method: 'DELETE' });
       setSessionState(false);
-      throw new Error(`Roblox did not validate this session (${auth.reason || `HTTP ${auth.upstreamHttpStatus ?? authResponse.status}`}).`);
+      const cause = auth.source === 'site-session' ? 'The site lost its session' : auth.source === 'roblox-network' ? 'The server could not reach Roblox authentication' : 'Roblox rejected the disposable alt session';
+      throw new Error(`${cause}: ${auth.reason || `HTTP ${auth.upstreamHttpStatus ?? authResponse.status}`}.`);
     }
     setSessionState(true);
     log('Roblox validated the session cookie. Account identity is intentionally hidden.');
