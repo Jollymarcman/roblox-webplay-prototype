@@ -1,4 +1,4 @@
-# Roblox Web Play prototype v0.0.20
+# Roblox Web Play prototype v0.0.21
 
 Experimental self-hosted Roblox WebClient with a live top-ten list, search, place-ID launch, friends, and incoming requests. Visual rendering and authenticated gameplay vary by experience and browser.
 
@@ -6,7 +6,7 @@ Experimental self-hosted Roblox WebClient with a live top-ten list, search, plac
 
 ## Host for visitors on Render
 
-The included [`render.yaml`](render.yaml) creates one Node.js Web Service. Visitors use its HTTPS URL; they do not install Node or run a local server.
+The included [`render.yaml`](render.yaml) creates one Node.js Web Service. Its `npm test` build command installs locked dependencies with `npm ci` before running the suite, including on an existing Render service. Visitors use its HTTPS URL; they do not install Node or run a local server.
 
 1. Sign in to [Render](https://dashboard.render.com/) with an account you control and connect the [GitHub repository](https://github.com/Jollymarcman/roblox-webplay-prototype).
 2. Select **New → Blueprint**, choose this repository, and apply its `render.yaml`. The service runs `npm test` during deployment and `npm start` afterward.
@@ -55,6 +55,6 @@ The default local server binds only to `127.0.0.1`. For an external Node host ot
 - The friends panel uses cookie-authenticated Roblox website endpoints. Roblox may reject actions, require verification, or change the APIs.
 - Known event and screenshot upload paths are intercepted locally. A complete no-telemetry guarantee for Roblox's proprietary engine has not been established.
 - The proxy permits only fixed Roblox destinations. No requests go to ZzzzHub. No extensions or native Roblox Player are required on the playing device.
-- Render's public HTTP/WebSocket port does not directly accept the engine's HTTP/3 WebTransport connection. The v0.0.20 bridge maps datagrams and one-way streams through WebSocket and reconnects from Render via HTTP/3. Local protocol tests pass; compatibility with Roblox's live servers and Render's outbound path is unverified.
+- Render's public HTTP/WebSocket port does not directly accept the engine's HTTP/3 WebTransport connection. The v0.0.21 bridge maps datagrams and one-way streams through WebSocket and reconnects from Render via HTTP/3. Local protocol tests pass; compatibility with Roblox's live servers and Render's outbound path is unverified.
 
 Tests use mocked authenticated responses; live hosted gameplay and social actions require manual disposable-alt testing.
